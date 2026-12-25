@@ -65,7 +65,7 @@ export default function Features() {
     { icon: '🖼', title: t('features_f5_title'), desc: t('features_f5_desc'), details: [t('features_f5_d1'), t('features_f5_d2'), t('features_f5_d3')], color: 'from-pink-500 to-rose-500' },
     { icon: '🔔', title: t('features_f6_title'), desc: t('features_f6_desc'), details: [t('features_f6_d1'), t('features_f6_d2'), t('features_f6_d3')], color: 'from-teal-500 to-emerald-500' },
     { icon: '📱', title: t('features_f7_title'), desc: t('features_f7_desc'), details: [t('features_f7_d1'), t('features_f7_d2'), t('features_f7_d3')], color: 'from-indigo-500 to-blue-500' },
-    { icon: '🔒', title: t('features_f8_title'), desc: t('features_f8_desc'), details: [t('features_f8_d1'), t('features_f8_d2'), t('features_f8_d3')], color: 'from-gray-500 to-slate-600' },
+    { icon: '🔒', title: t('features_f8_title'), desc: t('features_f8_desc'), details: [t('features_f8_d1')], color: 'from-gray-500 to-slate-600' },
     { icon: '🌍', title: t('features_f9_title'), desc: t('features_f9_desc'), details: [t('features_f9_d1'), t('features_f9_d2'), t('features_f9_d3')], color: 'from-emerald-500 to-teal-500' },
   ]
   return (
