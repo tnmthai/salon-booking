@@ -119,6 +119,7 @@ app.use((req, res, next) => {
 app.use('/api/appointments/public', publicLimiter);
 app.use('/api/appointments/lookup', publicLimiter);
 app.use('/api/appointments/kiosk', publicLimiter);
+app.use('/api/reschedule', publicLimiter);
 app.use('/api/visits', publicLimiter);
 app.use('/api/loyalty/public', publicLimiter);
 app.use('/api/contact', publicLimiter);
@@ -136,6 +137,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/services', require('./routes/services'));
 app.use('/api/staff', require('./routes/staff'));
 app.use('/api/appointments', require('./routes/appointments'));
+app.use('/api/reschedule', require('./routes/reschedule'));
 app.use('/api/customers', require('./routes/customers'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/working-hours', require('./routes/working-hours'));
@@ -825,6 +827,7 @@ Allow: /
 Disallow: /admin
 Disallow: /api
 Disallow: /lookup
+Disallow: /reschedule/
 Disallow: /login
 Disallow: /kiosk/
 Disallow: /*/gift-card
@@ -1187,6 +1190,13 @@ async function run(sql) {
 
   // Reminder tracking (Priority 3)
   await run(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS reminder_sent BOOLEAN DEFAULT false`);
+
+  // New times a salon has offered to a customer (see utils/booking-changes.js)
+  await run(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS service_name VARCHAR(255)`);
+  await run(`CREATE TABLE IF NOT EXISTS reschedule_proposals (id SERIAL PRIMARY KEY, appointment_id INTEGER NOT NULL REFERENCES appointments(id) ON DELETE CASCADE, staff_id INTEGER REFERENCES staff(id) ON DELETE CASCADE, token VARCHAR(64) UNIQUE NOT NULL, old_start_time TIMESTAMP NOT NULL, start_time TIMESTAMP NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'pending', created_at TIMESTAMP DEFAULT NOW(), responded_at TIMESTAMP)`);
+  await run(`CREATE UNIQUE INDEX IF NOT EXISTS idx_proposals_one_pending ON reschedule_proposals(appointment_id) WHERE status = 'pending'`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_proposals_appointment ON reschedule_proposals(appointment_id)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_proposals_staff ON reschedule_proposals(staff_id, start_time)`);
 
   // Subscription plans
   await run(`ALTER TABLE salons ADD COLUMN IF NOT EXISTS plan VARCHAR(20) DEFAULT 'free'`);

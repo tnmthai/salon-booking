@@ -57,7 +57,9 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-E1WCW188SJ');
+    // Reschedule links hold a private token, so keep it out of analytics.
+    gtag('config', 'G-E1WCW188SJ', location.pathname.startsWith('/reschedule/')
+      ? { page_location: location.origin + '/reschedule', page_path: '/reschedule' } : {});
   </script>
 
   <!-- Floating Messenger Chat Button — public pages only. Inside /admin it just

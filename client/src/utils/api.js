@@ -69,6 +69,8 @@ export const api = {
     return res.json();
   },
   updateAppointment: (id, data) => request(`/appointments/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  proposeTime: (id, data) => request(`/appointments/${id}/propose-time`, { method: 'POST', body: JSON.stringify(data) }),
+  withdrawProposedTime: (id) => request(`/appointments/${id}/propose-time`, { method: 'DELETE' }),
   cancelAppointment: (id) => request(`/appointments/${id}`, { method: 'DELETE' }),
 
   // Customers

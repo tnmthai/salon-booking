@@ -377,6 +377,7 @@ const DYNAMIC_ROUTE_PATTERNS = [
   /^\/admin(\/|$)/,
   /^\/login$/,
   /^\/lookup$/,
+  /^\/reschedule\/[a-f0-9]+$/,
   /^\/kiosk\/[^/]+$/,
   /^\/[^/]+\/book$/,
   /^\/[^/]+\/gift-card$/,
