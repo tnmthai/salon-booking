@@ -51,7 +51,7 @@ const siteNav = () => `
   <a href="${SITE}/compare/timely">Timia vs Timely</a>
   <a href="${SITE}/about">About</a>
   <a href="${SITE}/contact">Contact</a>
-  <a href="${SITE}/register">Sign up</a>
+  <a href="${SITE}/start">Sign up</a>
 </nav>`;
 
 const organizationLd = {
@@ -335,6 +335,14 @@ ${siteNav()}`;
 <p>Tips, guides, and insights for salon owners in New Zealand.</p>
 ${BLOG_POSTS.map(p => `<h2><a href="${SITE}${p.path}">${escapeHtml(p.title)}</a></h2><p>${escapeHtml(p.description)}</p>`).join('')}
 ${siteNav()}`,
+  },
+
+  '/start': {
+    title: 'Set up your salon booking page free | Timia',
+    description: 'Choose your services, prices and opening hours, and get a booking link to share. Free to start, no credit card and no password.',
+    keywords: 'free salon booking page nz, set up online booking salon, salon booking software free',
+    type: 'website',
+    content: () => `<h1>Set up your booking page</h1><p>Choose your services, add prices and opening hours, and get a booking link to share. Free to start, no credit card required.</p>${siteNav()}`,
   },
 
   '/register': {

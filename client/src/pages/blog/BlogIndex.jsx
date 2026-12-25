@@ -30,7 +30,7 @@ export default function BlogIndex() {
       <header className="border-b border-gray-100">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/" className="text-xl font-bold text-pink-600">Timia</Link>
-          <Link to="/register" className="bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-pink-700">Get Started Free</Link>
+          <Link to="/start" className="bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-pink-700">Get Started Free</Link>
         </div>
       </header>
 

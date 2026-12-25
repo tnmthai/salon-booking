@@ -325,7 +325,7 @@ export default function Login({ onLogin }) {
             )}
             <p className="text-sm text-gray-500">
               {t('login_no_account')}{' '}
-              <Link to="/register" className="text-pink-600 font-medium hover:underline">{t('login_sign_up')}</Link>
+              <Link to="/start" className="text-pink-600 font-medium hover:underline">{t('login_sign_up')}</Link>
             </p>
           </div>
         </div>

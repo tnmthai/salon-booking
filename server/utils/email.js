@@ -279,7 +279,7 @@ function proposalReplyEmail({ accepted, customerName, customerPhone, salonName, 
 }
 
 /* Sent to a new owner straight after signup, in English or Vietnamese. */
-function welcomeEmail({ ownerName, salonName, slug, lang }) {
+function welcomeEmail({ ownerName, salonName, slug, lang, ready = false }) {
   const app = (process.env.APP_URL || 'https://www.timia.nz').replace(/\/$/, '');
   const link = `${app}/${slug}/book`;
   const c = lang === 'vi' ? {
@@ -299,6 +299,18 @@ function welcomeEmail({ ownerName, salonName, slug, lang }) {
     help: 'Need a hand? Send us your price list and we will enter it for you, free. Message us on',
     or: 'or email',
   };
+  if (ready) {
+    // Signed up through /start: services and hours are already in place.
+    Object.assign(c, lang === 'vi' ? {
+      subject: `${salonName}: khách đặt lịch được rồi`, button: 'Mở trang quản lý', link: 'Link đặt lịch để bạn gửi cho khách:',
+      intro: `<strong>${escapeHtml(salonName)}</strong> đã sẵn sàng nhận khách. Đăng link đặt lịch lên Facebook, Instagram và Google của tiệm.`,
+      signIn: 'Lần sau đăng nhập bằng email này, chúng tôi sẽ gửi mã cho bạn.',
+    } : {
+      subject: `${salonName}: customers can book you now`, button: 'Open your dashboard', link: 'Your booking link to share with customers:',
+      intro: `<strong>${escapeHtml(salonName)}</strong> is ready for bookings. Put your booking link on Facebook, Instagram and your Google profile.`,
+      signIn: 'To sign in again, use this email address and we will send you a code.',
+    });
+  }
   return {
     subject: c.subject,
     html: changeEmail({
@@ -306,8 +318,8 @@ function welcomeEmail({ ownerName, salonName, slug, lang }) {
       body: `
         <p style="color:#555;font-size:16px;">${c.hi} ${escapeHtml(ownerName)},</p>
         <p style="color:#555;">${c.intro}</p>
-        <ol style="color:#333;line-height:1.8;"><li>${c.s1}</li><li>${c.s2}</li></ol>
-        ${buttonHtml(`${app}/admin/setup`, c.button)}
+        ${ready ? `<p style="color:#555;">${c.signIn}</p>` : `<ol style="color:#333;line-height:1.8;"><li>${c.s1}</li><li>${c.s2}</li></ol>`}
+        ${buttonHtml(`${app}/admin${ready ? '' : '/setup'}`, c.button)}
         <p style="color:#555;font-size:14px;">${c.link}<br><a href="${escapeHtml(link)}" style="color:#db2777;">${escapeHtml(link)}</a></p>
         <p style="color:#555;font-size:14px;">${c.help} <a href="https://m.me/timia.nz" style="color:#db2777;">Messenger</a> ${c.or} <a href="mailto:support@timia.nz" style="color:#db2777;">support@timia.nz</a>.</p>`,
     }),

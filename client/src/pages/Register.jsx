@@ -1,15 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, setToken } from '../utils/api'
-import { sanitizeSlug } from '../utils/validation'
+import { sanitizeSlug, PASSWORD_RULES, nameLooksLikeLink } from '../utils/validation'
 import { useI18n } from '../utils/i18n'
-
-// Same rules as server/utils/validation.js. Shown under the field, because the
-// server used to be the only place that mentioned the special character.
-const PASSWORD_RULES = [
-  ['register_pw_length', (v) => v.length >= 8],
-  ['register_pw_special', (v) => /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?~`]/.test(v)],
-]
 
 export default function Register() {
   const { t, lang } = useI18n()
@@ -36,7 +29,7 @@ export default function Register() {
   const checkForm = () => {
     if (form.salon_name.trim().length < 2) return t('register_error_salon_name')
     // People pasted their Instagram link here and got it as their booking link.
-    if (/^(https?:|www\.)|\.(com|nz|net|org)\b/i.test(form.salon_name.trim())) return t('register_error_name_is_link')
+    if (nameLooksLikeLink(form.salon_name)) return t('register_error_name_is_link')
     if (form.owner_name.trim().length < 2) return t('register_error_owner_name')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return t('register_error_email')
     if (!PASSWORD_RULES.every(([, ok]) => ok(form.password))) return t('register_error_password')

@@ -27,7 +27,7 @@ function Navbar() {
             <option value="en">EN</option><option value="vi">VI</option><option value="mi">MI</option><option value="zh">中文</option><option value="hi">हिन्दी</option>
           </select>
           <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900 transition px-3 py-2">{t('signIn')}</Link>
-          <Link to="/register" className="text-sm bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-gray-800 transition ml-1">{t('getStarted')}</Link>
+          <Link to="/start" className="text-sm bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-gray-800 transition ml-1">{t('getStarted')}</Link>
         </div>
         <button onClick={() => setOpen(!open)} className="md:hidden p-2 -mr-2 text-gray-600 hover:text-gray-900" aria-label="Menu">
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -52,7 +52,7 @@ function Navbar() {
               </select>
             </div>
             <Link to="/login" onClick={() => setOpen(false)} className="block py-2.5 px-3 text-sm text-gray-700 hover:text-pink-600 rounded-lg">{t('signIn')}</Link>
-            <Link to="/register" onClick={() => setOpen(false)} className="block mt-2 text-center bg-gray-900 text-white py-2.5 rounded-full text-sm font-medium">{t('getStarted')}</Link>
+            <Link to="/start" onClick={() => setOpen(false)} className="block mt-2 text-center bg-gray-900 text-white py-2.5 rounded-full text-sm font-medium">{t('getStarted')}</Link>
           </div>
         </div>
       )}
@@ -164,7 +164,7 @@ export default function Landing() {
                 Finding a booking now lives in the nav and footer, where the
                 handful of people who need it will look. */}
             <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
-              <Link to="/register" className="bg-pink-600 text-white px-8 md:px-10 py-3.5 md:py-4 rounded-full hover:bg-pink-700 font-semibold transition shadow-lg shadow-pink-600/20 text-base w-full sm:w-auto text-center">
+              <Link to="/start" className="bg-pink-600 text-white px-8 md:px-10 py-3.5 md:py-4 rounded-full hover:bg-pink-700 font-semibold transition shadow-lg shadow-pink-600/20 text-base w-full sm:w-auto text-center">
                 {t('landing_start_free')}
               </Link>
               <button
@@ -347,7 +347,7 @@ export default function Landing() {
           <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3 md:mb-4">{t('landing_cta_title')}</h2>
           <p className="text-gray-500 mb-6 md:mb-8 text-sm md:text-base">{t('landing_cta_subtitle')}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link to="/register" className="inline-block bg-gray-900 text-white px-8 md:px-10 py-3.5 md:py-4 rounded-full hover:bg-gray-800 font-medium transition shadow-lg shadow-gray-900/10 text-sm md:text-base">
+            <Link to="/start" className="inline-block bg-gray-900 text-white px-8 md:px-10 py-3.5 md:py-4 rounded-full hover:bg-gray-800 font-medium transition shadow-lg shadow-gray-900/10 text-sm md:text-base">
               {t('landing_cta_start')}
             </Link>
             <Link to="/compare/timely" className="inline-block border border-gray-200 text-gray-700 px-8 py-3.5 md:py-4 rounded-full hover:bg-gray-50 font-medium transition text-sm md:text-base">

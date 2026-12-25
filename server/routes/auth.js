@@ -5,6 +5,147 @@ const crypto = require('crypto');
 const db = require('../db');
 const { JWT_SECRET } = require('../middleware/auth');
 const { validateEmail, validatePassword, validateName, validateSlug, validatePhone, validateText } = require('../utils/validation');
+const { checkServices, checkHours, saveServices, saveHours } = require('../utils/salon-setup');
+
+const SESSION = { expiresIn: '7d' }; // the cookie policy says 7 days
+
+/** Emails, trial and referral for a new salon. Failures never undo a signup. */
+async function afterSignup({ salonId, salon_name, slug, owner_name, email, phone, address, website, referral_code, lang, ready = false }) {
+  // Notify support about new shop registration
+  try {
+    const { sendEmail, newShopNotificationEmail, NOTIFY_EMAIL } = require('../utils/email');
+    await sendEmail(
+      NOTIFY_EMAIL,
+      `🏪 New Shop: ${salon_name}`,
+      newShopNotificationEmail({
+        salonName: salon_name,
+        slug,
+        ownerName: owner_name || salon_name,
+        email,
+        phone,
+        address,
+        website: website || null,
+      })
+    );
+  } catch (e) {
+    console.error('[EMAIL] Failed to send new shop notification:', e.message);
+  }
+
+  // Welcome the owner. Not awaited: a slow email must not hold up signup.
+  try {
+    const { sendEmail, welcomeEmail } = require('../utils/email');
+    const welcome = welcomeEmail({ ownerName: owner_name || salon_name, salonName: salon_name, slug, lang, ready });
+    sendEmail(email, welcome.subject, welcome.html).catch(e => console.error('[EMAIL] Welcome error:', e.message));
+  } catch (e) {
+    console.error('[EMAIL] Welcome error:', e.message);
+  }
+
+  // Apply registration bonuses (14-day boost + 90-day Starter trial)
+  try {
+    const { applyRegistrationBonuses } = require('./plans');
+    await applyRegistrationBonuses(salonId);
+  } catch (e) {
+    console.error('[BONUS] Failed to apply registration bonuses:', e.message);
+  }
+
+  // Apply referral code if provided
+  if (referral_code) {
+    try {
+      const ref = await db.query(
+        'SELECT * FROM referrals WHERE referral_code = $1 AND referred_salon_id IS NULL',
+        [referral_code.toUpperCase()]
+      );
+      if (ref.rows.length) {
+        await db.query(
+          'UPDATE referrals SET referred_salon_id = $1, status = \'completed\', completed_at = NOW() WHERE id = $2',
+          [salonId, ref.rows[0].id]
+        );
+        // Give referrer reward
+        const referrerCount = await db.query(
+          "SELECT COUNT(*) as count FROM referrals WHERE referrer_salon_id = $1 AND status = 'completed'",
+          [ref.rows[0].referrer_salon_id]
+        );
+        const count = parseInt(referrerCount.rows[0].count);
+        if (count >= 3) {
+          const trialEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+          await db.query('UPDATE salons SET trial_plan = $1, trial_ends_at = $2 WHERE id = $3', ['growth', trialEnd.toISOString(), ref.rows[0].referrer_salon_id]);
+        } else if (count >= 1) {
+          const trialEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+          await db.query('UPDATE salons SET trial_plan = $1, trial_ends_at = $2 WHERE id = $3', ['starter', trialEnd.toISOString(), ref.rows[0].referrer_salon_id]);
+        }
+      }
+    } catch (e) {
+      console.error('[REFERRAL] Failed to apply referral:', e.message);
+    }
+  }
+}
+
+/** "Tiệm Nail Lan" becomes "tiem-nail-lan". Empty for scripts it cannot spell. */
+function slugFromName(name) {
+  return name.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+}
+
+/**
+ * POST /api/auth/start: create a finished salon in one request. The visitor
+ * chose services and hours before having an account. They prove the email with
+ * a code, or set a password if the code does not arrive.
+ */
+router.post('/start', async (req, res) => {
+  const { salon_name, owner_name, phone, code, password, services, days, start_time, end_time, referral_code, lang } = req.body;
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const byCode = !password;
+  const error = validateName(salon_name) || validateName(owner_name) || validateEmail(email) || validatePhone(phone)
+    || (byCode ? (/^\d{6}$/.test(code) ? null : 'Enter the 6-digit code') : validatePassword(password))
+    || checkServices(services) || checkHours({ days, start_time, end_time });
+  if (error) return res.status(400).json({ error });
+
+  try {
+    // Code signups get a random password nobody knows. They sign in by code.
+    const password_hash = await bcrypt.hash(password || crypto.randomBytes(32).toString('hex'), 10);
+    const created = await db.inTransaction(async (client) => {
+      // One signup per email at a time, so a double tap cannot create two.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`signup:${email}`]);
+      const existing = await client.query('SELECT 1 FROM users WHERE LOWER(email) = $1', [email]);
+      if (existing.rows.length) return { problem: 'email_taken', error: 'This email already has an account' };
+
+      if (byCode) {
+        const used = await client.query(
+          `UPDATE verification_codes SET used = TRUE WHERE id = (
+             SELECT id FROM verification_codes WHERE email = $1 AND code = $2 AND used = FALSE AND expires_at > NOW()
+             ORDER BY created_at DESC LIMIT 1) RETURNING id`, [email, code]);
+        if (!used.rows.length) return { problem: 'bad_code', error: 'Invalid or expired code' };
+      }
+
+      const base = slugFromName(salon_name) || 'salon';
+      let salon;
+      for (let i = 1; !salon && i <= 20; i++) {
+        // bella-hair, bella-hair-2 ... then a random ending
+        const slug = i === 1 && base !== 'salon' ? base : i < 10 && base !== 'salon' ? `${base}-${i}` : `${base}-${crypto.randomBytes(3).toString('hex')}`;
+        salon = (await client.query(
+          'INSERT INTO salons (name, slug, phone, email) VALUES ($1, $2, $3, $4) ON CONFLICT (slug) DO NOTHING RETURNING *',
+          [salon_name.trim().slice(0, 100), slug, phone?.trim() || null, email])).rows[0];
+      }
+      if (!salon) throw new Error('No free booking link');
+      const user = (await client.query(
+        'INSERT INTO users (salon_id, email, password_hash, name, role) VALUES ($1, $2, $3, $4, $5) RETURNING id, email, name, role, salon_id',
+        [salon.id, email, password_hash, owner_name.trim().slice(0, 100), 'owner'])).rows[0];
+      await saveServices(client, salon.id, services);
+      await saveHours(client, salon.id, { staffName: user.name, days, start_time, end_time });
+      return { salon, user };
+    });
+    if (created.problem) return res.status(400).json({ error: created.error, code: created.problem });
+
+    const { salon, user } = created;
+    const token = jwt.sign({ id: user.id, salon_id: salon.id, email, role: 'owner' }, JWT_SECRET, SESSION);
+    res.status(201).json({ token, slug: salon.slug });
+    afterSignup({ salonId: salon.id, salon_name: salon.name, slug: salon.slug, owner_name: user.name, email, phone, referral_code, lang, ready: true })
+      .catch(e => console.error('[SIGNUP]', e.message));
+  } catch (err) {
+    console.error('[ERROR]', err.message);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
 // POST /api/auth/register — register new salon + owner
 router.post('/register', async (req, res) => {
@@ -52,76 +193,10 @@ router.post('/register', async (req, res) => {
     const token = jwt.sign(
       { id: user.rows[0].id, salon_id: salon.rows[0].id, email, role: 'owner' },
       JWT_SECRET,
-      { expiresIn: '1d' }
+      SESSION
     );
 
-    // Notify support about new shop registration
-    try {
-      const { sendEmail, newShopNotificationEmail, NOTIFY_EMAIL } = require('../utils/email');
-      await sendEmail(
-        NOTIFY_EMAIL,
-        `🏪 New Shop: ${salon_name}`,
-        newShopNotificationEmail({
-          salonName: salon_name,
-          slug,
-          ownerName: owner_name || salon_name,
-          email,
-          phone,
-          address,
-          website: website || null,
-        })
-      );
-    } catch (e) {
-      console.error('[EMAIL] Failed to send new shop notification:', e.message);
-    }
-
-    // Welcome the owner. Not awaited: a slow email must not hold up signup.
-    try {
-      const { sendEmail, welcomeEmail } = require('../utils/email');
-      const welcome = welcomeEmail({ ownerName: owner_name || salon_name, salonName: salon_name, slug, lang });
-      sendEmail(email, welcome.subject, welcome.html).catch(e => console.error('[EMAIL] Welcome error:', e.message));
-    } catch (e) {
-      console.error('[EMAIL] Welcome error:', e.message);
-    }
-
-    // Apply registration bonuses (14-day boost + 90-day Starter trial)
-    try {
-      const { applyRegistrationBonuses } = require('./plans');
-      await applyRegistrationBonuses(salon.rows[0].id);
-    } catch (e) {
-      console.error('[BONUS] Failed to apply registration bonuses:', e.message);
-    }
-
-    // Apply referral code if provided
-    if (referral_code) {
-      try {
-        const ref = await db.query(
-          'SELECT * FROM referrals WHERE referral_code = $1 AND referred_salon_id IS NULL',
-          [referral_code.toUpperCase()]
-        );
-        if (ref.rows.length) {
-          await db.query(
-            'UPDATE referrals SET referred_salon_id = $1, status = \'completed\', completed_at = NOW() WHERE id = $2',
-            [salon.rows[0].id, ref.rows[0].id]
-          );
-          // Give referrer reward
-          const referrerCount = await db.query(
-            "SELECT COUNT(*) as count FROM referrals WHERE referrer_salon_id = $1 AND status = 'completed'",
-            [ref.rows[0].referrer_salon_id]
-          );
-          const count = parseInt(referrerCount.rows[0].count);
-          if (count >= 3) {
-            const trialEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-            await db.query('UPDATE salons SET trial_plan = $1, trial_ends_at = $2 WHERE id = $3', ['growth', trialEnd.toISOString(), ref.rows[0].referrer_salon_id]);
-          } else if (count >= 1) {
-            const trialEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-            await db.query('UPDATE salons SET trial_plan = $1, trial_ends_at = $2 WHERE id = $3', ['starter', trialEnd.toISOString(), ref.rows[0].referrer_salon_id]);
-          }
-        }
-      } catch (e) {
-        console.error('[REFERRAL] Failed to apply referral:', e.message);
-      }
-    }
+    await afterSignup({ salonId: salon.rows[0].id, salon_name, slug, owner_name, email, phone, address, website, referral_code, lang });
 
     res.status(201).json({
       token,
@@ -206,7 +281,7 @@ router.post('/login', async (req, res) => {
     const token = jwt.sign(
       { id: user.id, salon_id: user.salon_id, email, role: user.role },
       JWT_SECRET,
-      { expiresIn: '1d' }
+      SESSION
     );
 
     res.json({
@@ -271,11 +346,12 @@ router.post('/send-code', async (req, res) => {
 
     // Send email
     const { sendEmail, verificationCodeEmail } = require('../utils/email');
-    await sendEmail(
+    const sent = await sendEmail(
       email.toLowerCase(),
       'Your Timia Login Code',
       verificationCodeEmail({ code, email: email.toLowerCase() })
     );
+    if (!sent || sent.error) return res.status(502).json({ error: 'The code could not be sent. Please try again.', code: 'not_sent' });
 
     recordCodeSent(email);
 
@@ -388,7 +464,7 @@ router.post('/verify-code', async (req, res) => {
     const token = jwt.sign(
       { id: user.id, salon_id: user.salon_id || salon.id, email: email.toLowerCase(), role: user.role },
       JWT_SECRET,
-      { expiresIn: '1d' }
+      SESSION
     );
 
     res.json({

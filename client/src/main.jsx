@@ -11,6 +11,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import Setup from './pages/Setup'
+import Start from './pages/Start'
 import Services from './pages/Services'
 import Staff from './pages/Staff'
 import StaffBookings from './pages/StaffBookings'
@@ -88,6 +89,11 @@ function AdminLayout({ salon, user, onLogout }) {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {user?.email === 'demo@timia.nz' && (
+        <div className="bg-gray-900 text-white text-sm px-4 py-2.5 text-center">
+          {t('demo_banner')} <Link to="/start" className="font-semibold underline whitespace-nowrap">{t('demo_banner_cta')}</Link>
+        </div>
+      )}
       <nav className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 py-3">
           {/* Top bar */}
@@ -280,8 +286,9 @@ function AppInner() {
         setUser(data.user);
         if (data.salon?.timezone) setSalonTimezone(data.salon.timezone);
         setLoading(false);
-      }).catch(() => {
-        clearToken();
+      }).catch((err) => {
+        // Only when the session is really over, not on a network hiccup.
+        if (err.status === 401 || err.status === 404) clearToken();
         setLoading(false);
       });
     } else {
@@ -317,6 +324,7 @@ function AppInner() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={isLoggedIn() ? <Navigate to="/admin" /> : <Login onLogin={handleLogin} />} />
+        <Route path="/start" element={<Start />} />
         <Route path="/register" element={isLoggedIn() ? <Navigate to="/admin" /> : <Register />} />
         <Route path="/lookup" element={<Lookup />} />
         <Route path="/reschedule/:token" element={<RescheduleReply />} />

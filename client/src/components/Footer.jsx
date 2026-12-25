@@ -45,7 +45,7 @@ export default function Footer() {
           <div className="space-y-2">
             <p className="font-medium text-gray-500 text-xs uppercase tracking-wider">{t('footer_account')}</p>
             <Link to="/login" className="block hover:text-gray-600 transition">{t('footer_sign_in')}</Link>
-            <Link to="/register" className="block hover:text-gray-600 transition">{t('footer_sign_up')}</Link>
+            <Link to="/start" className="block hover:text-gray-600 transition">{t('footer_sign_up')}</Link>
           </div>
           <div className="space-y-2">
             <p className="font-medium text-gray-500 text-xs uppercase tracking-wider">{t('footer_legal')}</p>

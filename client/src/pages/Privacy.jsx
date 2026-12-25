@@ -16,7 +16,7 @@ export default function Privacy() {
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 md:p-12">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">{t('privacy_title')}</h1>
-          <p className="text-sm text-gray-500 mb-8">{t('privacy_last_updated')}: 10 May 2026</p>
+          <p className="text-sm text-gray-500 mb-8">{t('privacy_last_updated')}: 25 December 2026</p>
 
           <div className="prose prose-gray max-w-none space-y-8">
             <section>
@@ -90,7 +90,7 @@ export default function Privacy() {
 
               <h3 className="text-lg font-medium text-gray-800 mt-4 mb-2">Service Providers</h3>
               <p className="text-gray-600 leading-relaxed">
-                We use trusted third-party service providers (such as hosting and email delivery providers) to operate the Platform and process data on our behalf.
+                We use trusted third-party service providers (such as hosting, email delivery and analytics providers, including Google Analytics and Microsoft Clarity) to operate the Platform and process data on our behalf.
               </p>
 
               <h3 className="text-lg font-medium text-gray-800 mt-4 mb-2">Legal Requirements</h3>
@@ -141,7 +141,7 @@ export default function Privacy() {
                 We use essential cookies to maintain your login session and provide core platform functionality.
               </p>
               <p className="text-gray-600 leading-relaxed mt-2">
-                We do not use advertising or third-party tracking cookies.
+                We use Google Analytics and Microsoft Clarity to understand how people use the Platform. They set their own cookies and receive usage data such as pages visited, clicks, scrolling, device type and approximate location. Clarity can replay visits to help us find problems. We do not use advertising cookies.
               </p>
             </section>
 

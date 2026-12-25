@@ -51,7 +51,7 @@ export default function Navbar() {
                 <option value="hi">हिन्दी</option>
           </select>
           <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900 transition px-3 py-2">{t('signIn')}</Link>
-          <Link to="/register" className="text-sm bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-gray-800 transition ml-1">{t('getStarted')}</Link>
+          <Link to="/start" className="text-sm bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-gray-800 transition ml-1">{t('getStarted')}</Link>
         </div>
 
         {/* Mobile hamburger */}
@@ -100,7 +100,7 @@ export default function Navbar() {
               </select>
             </div>
             <Link
-              to="/register"
+              to="/start"
               onClick={() => setOpen(false)}
               className="block mt-2 text-center bg-gray-900 text-white py-2.5 rounded-full text-sm font-medium hover:bg-gray-800"
             >

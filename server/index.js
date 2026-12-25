@@ -11,6 +11,9 @@ const { renderPage } = require('./seo/render');
 const seoPages = require('./seo/pages');
 
 const app = express();
+// The host puts one proxy in front of us. Without this every visitor has the
+// proxy's address and they all share one rate limit.
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3001;
 
 // Path to the built client. Declared here because several route handlers below
@@ -82,6 +85,9 @@ app.use(cors({
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,
+  // Every admin page load asks who is signed in. Counting those locked busy
+  // owners out and signed them off.
+  skip: (req) => req.method === 'GET' && req.path === '/me',
   message: { error: 'Too many attempts, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -95,7 +101,7 @@ const publicLimiter = rateLimit({
 });
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: 600, // per address; one salon can have several devices on its wifi
   message: { error: 'Too many requests, please try again later' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -891,7 +897,7 @@ app.get('/sitemap.xml', async (req, res) => {
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.timia.nz/register</loc>
+    <loc>https://www.timia.nz/start</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

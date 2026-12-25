@@ -16,7 +16,7 @@ export default function Cookies() {
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 md:p-12">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">{t('cookies_title')}</h1>
-          <p className="text-sm text-gray-500 mb-8">{t('cookies_last_updated')}: 10 May 2026</p>
+          <p className="text-sm text-gray-500 mb-8">{t('cookies_last_updated')}: 25 December 2026</p>
 
           <div className="prose prose-gray max-w-none space-y-8">
             <section>
@@ -94,10 +94,14 @@ export default function Cookies() {
             <section>
               <h2 className="text-xl font-semibold text-gray-900 mb-3">4. Third-Party Cookies</h2>
               <p className="text-gray-600 leading-relaxed">
-                Timia does not use third-party advertising or tracking cookies.
+                Timia does not use advertising cookies. We use two third-party analytics services that set their own cookies and collect usage data:
               </p>
+              <ul className="list-disc list-inside text-gray-600 leading-relaxed space-y-1 mt-2">
+                <li>Google Analytics (cookies starting with _ga): counts visits and shows which pages are used</li>
+                <li>Microsoft Clarity (cookies such as _clck and _clsk): shows clicks and scrolling, and can replay visits so we can find problems</li>
+              </ul>
               <p className="text-gray-600 leading-relaxed mt-2">
-                We do not use analytics services that place cookies on your device for advertising purposes.
+                You can block these cookies in your browser settings. The Platform still works without them.
               </p>
               <p className="text-gray-600 leading-relaxed mt-2">
                 Some integrated third-party services (if enabled by Business Owners) may use their own cookies, and their use is subject to their own privacy policies.

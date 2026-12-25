@@ -53,3 +53,15 @@ export function isValidUrl(url) {
     return false
   }
 }
+
+// Same rules as server/utils/validation.js. Shown under the field, because the
+// server used to be the only place that mentioned the special character.
+export const PASSWORD_RULES = [
+  ['register_pw_length', (v) => v.length >= 8],
+  ['register_pw_special', (v) => /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?~`]/.test(v)],
+]
+
+// People paste their Instagram or website link where a name belongs.
+export function nameLooksLikeLink(name) {
+  return /^(https?:|www\.)|\.(com|nz|net|org)\b/i.test(name.trim())
+}

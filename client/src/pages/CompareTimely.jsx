@@ -23,7 +23,7 @@ function Navbar() {
             <option value="en">EN</option><option value="vi">VI</option><option value="mi">MI</option><option value="zh">中文</option><option value="hi">हिन्दी</option>
           </select>
           <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900 transition px-3 py-2">{t('signIn')}</Link>
-          <Link to="/register" className="text-sm bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-gray-800 transition ml-1">{t('getStarted')}</Link>
+          <Link to="/start" className="text-sm bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-gray-800 transition ml-1">{t('getStarted')}</Link>
         </div>
         <button onClick={() => setOpen(!open)} className="md:hidden p-2 -mr-2 text-gray-600 hover:text-gray-900" aria-label="Menu">
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -45,7 +45,7 @@ function Navbar() {
               </select>
             </div>
             <Link to="/login" onClick={() => setOpen(false)} className="block py-2.5 px-3 text-sm text-gray-700 hover:text-pink-600 rounded-lg">{t('signIn')}</Link>
-            <Link to="/register" onClick={() => setOpen(false)} className="block mt-2 text-center bg-gray-900 text-white py-2.5 rounded-full text-sm font-medium">{t('getStarted')}</Link>
+            <Link to="/start" onClick={() => setOpen(false)} className="block mt-2 text-center bg-gray-900 text-white py-2.5 rounded-full text-sm font-medium">{t('getStarted')}</Link>
           </div>
         </div>
       )}
@@ -159,7 +159,7 @@ export default function CompareTimely() {
             <h2 className="text-2xl md:text-3xl font-bold mb-3">{t('compare_ready_title')}</h2>
             <p className="text-pink-100 text-sm md:text-base mb-6 max-w-lg mx-auto">{t('compare_migration_desc')}</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/register" className="bg-white text-pink-600 px-8 py-3 rounded-full font-semibold hover:bg-pink-50 transition text-sm">{t('compare_start_free')}</Link>
+              <Link to="/start" className="bg-white text-pink-600 px-8 py-3 rounded-full font-semibold hover:bg-pink-50 transition text-sm">{t('compare_start_free')}</Link>
               <Link to="/contact" className="border border-white/30 text-white px-8 py-3 rounded-full font-semibold hover:bg-white/10 transition text-sm">{t('compare_request_migration')}</Link>
             </div>
           </div>

@@ -24,7 +24,7 @@ function Navbar() {
             <option value="en">EN</option><option value="vi">VI</option><option value="mi">MI</option><option value="zh">中文</option><option value="hi">हिन्दी</option>
           </select>
           <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900 transition px-3 py-2">{t('signIn')}</Link>
-          <Link to="/register" className="text-sm bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-gray-800 transition ml-1">{t('getStarted')}</Link>
+          <Link to="/start" className="text-sm bg-gray-900 text-white px-5 py-2 rounded-full hover:bg-gray-800 transition ml-1">{t('getStarted')}</Link>
         </div>
         <button onClick={() => setOpen(!open)} className="md:hidden p-2 -mr-2 text-gray-600 hover:text-gray-900" aria-label="Menu">
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -47,7 +47,7 @@ function Navbar() {
               </select>
             </div>
             <Link to="/login" onClick={() => setOpen(false)} className="block py-2.5 px-3 text-sm text-gray-700 hover:text-pink-600 rounded-lg">{t('signIn')}</Link>
-            <Link to="/register" onClick={() => setOpen(false)} className="block mt-2 text-center bg-gray-900 text-white py-2.5 rounded-full text-sm font-medium">{t('getStarted')}</Link>
+            <Link to="/start" onClick={() => setOpen(false)} className="block mt-2 text-center bg-gray-900 text-white py-2.5 rounded-full text-sm font-medium">{t('getStarted')}</Link>
           </div>
         </div>
       )}
@@ -122,7 +122,7 @@ export default function Pricing() {
                 {isAnnual && plan.annualSaving > 0 && <p className="text-green-600 text-xs font-semibold mb-1">{t('pricing_save_year')}{plan.annualSaving}{t('pricing_save_suffix')}</p>}
                 <p className="text-gray-500 text-sm mb-5 md:mb-6">{plan.desc}</p>
                 <ul className="space-y-2.5 md:space-y-3 mb-6 md:mb-8">{plan.features.map((f, j) => (<li key={j} className="flex items-center gap-2 text-sm text-gray-600"><span className="w-5 h-5 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs flex-shrink-0">✓</span>{f}</li>))}</ul>
-                <Link to="/register" className={`block text-center py-2.5 md:py-3 rounded-xl font-semibold transition text-sm md:text-base ${plan.popular ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white hover:opacity-90' : 'bg-gray-900 text-white hover:bg-gray-800'}`}>{plan.cta}</Link>
+                <Link to="/start" className={`block text-center py-2.5 md:py-3 rounded-xl font-semibold transition text-sm md:text-base ${plan.popular ? 'bg-gradient-to-r from-pink-600 to-purple-600 text-white hover:opacity-90' : 'bg-gray-900 text-white hover:bg-gray-800'}`}>{plan.cta}</Link>
               </div>
             ))}
           </div>
@@ -133,7 +133,7 @@ export default function Pricing() {
                 <h3 className="font-bold text-gray-900 text-lg mb-1">{t('pricing_bonus_title')}</h3>
                 <p className="text-gray-600 text-sm">{t('pricing_bonus_desc')}</p>
               </div>
-              <Link to="/register" className="bg-purple-600 text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-purple-700 transition whitespace-nowrap">{t('pricing_claim_bonus')}</Link>
+              <Link to="/start" className="bg-purple-600 text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-purple-700 transition whitespace-nowrap">{t('pricing_claim_bonus')}</Link>
             </div>
           </div>
           <div className="mt-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-2xl p-6 md:p-8 border border-blue-100">
@@ -143,7 +143,7 @@ export default function Pricing() {
                 <h3 className="font-bold text-gray-900 text-lg mb-1">{t('pricing_referral_title')}</h3>
                 <p className="text-gray-600 text-sm">{t('pricing_referral_desc')}</p>
               </div>
-              <Link to="/register" className="bg-blue-600 text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-blue-700 transition whitespace-nowrap">{t('pricing_get_referral')}</Link>
+              <Link to="/start" className="bg-blue-600 text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-blue-700 transition whitespace-nowrap">{t('pricing_get_referral')}</Link>
             </div>
           </div>
         </div>

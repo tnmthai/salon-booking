@@ -6,7 +6,7 @@ export default function StartSalonBusinessNZ() {
       <header className="border-b border-gray-100">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/" className="text-xl font-bold text-pink-600">Timia</Link>
-          <Link to="/register" className="bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-pink-700">Get Started Free</Link>
+          <Link to="/start" className="bg-pink-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-pink-700">Get Started Free</Link>
         </div>
       </header>
 
@@ -68,7 +68,7 @@ export default function StartSalonBusinessNZ() {
             <li>Track customer history</li>
           </ul>
           <p>
-            <Link to="/register" className="text-pink-600 font-medium">Timia</Link> offers all of this on a free plan —
+            <Link to="/start" className="text-pink-600 font-medium">Timia</Link> offers all of this on a free plan —
             perfect for new salons watching their budget.
           </p>
 
@@ -105,7 +105,7 @@ export default function StartSalonBusinessNZ() {
           <div className="bg-pink-50 border border-pink-200 rounded-xl p-6 my-8">
             <h3 className="text-pink-800 mt-0">Start Your Salon with Timia</h3>
             <p className="mb-4">Free booking system, loyalty rewards, and customer management. Set up in 5 minutes.</p>
-            <Link to="/register" className="inline-block bg-pink-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-pink-700">
+            <Link to="/start" className="inline-block bg-pink-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-pink-700">
               Create Free Account →
             </Link>
           </div>

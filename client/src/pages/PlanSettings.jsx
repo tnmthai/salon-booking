@@ -348,7 +348,7 @@ export default function PlanSettings() {
               <div className="flex items-center gap-2">
                 <code className="bg-gray-100 px-3 py-2 rounded-lg text-lg font-mono font-bold tracking-wider">{referralCode}</code>
                 <button
-                  onClick={() => navigator.clipboard.writeText(`https://www.timia.nz/register?ref=${referralCode}`)}
+                  onClick={() => navigator.clipboard.writeText(`https://www.timia.nz/start?ref=${referralCode}`)}
                   className="text-sm text-blue-600 hover:text-blue-800"
                 >
                   Copy Link

@@ -12,13 +12,14 @@ async function request(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw Object.assign(new Error(err.error || 'Request failed'), { code: err.code });
+    throw Object.assign(new Error(err.error || 'Request failed'), { code: err.code, status: res.status });
   }
   return res.json();
 }
 
 export const api = {
   // Auth
+  start: (data) => request('/auth/start', { method: 'POST', body: JSON.stringify(data) }),
   register: (data) => request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
   login: (data) => request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
   sendCode: (data) => request('/auth/send-code', { method: 'POST', body: JSON.stringify(data) }),

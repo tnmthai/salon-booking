@@ -81,7 +81,7 @@
     (function () {
       var el = document.getElementById('timia-chat');
       if (!el) return;
-      var HIDE = [/^\/admin(\/|$)/, /^\/kiosk\//, /^\/[^/]+\/book$/, /^\/[^/]+\/gift-card$/];
+      var HIDE = [/^\/admin(\/|$)/, /^\/(start|register)$/, /^\/reschedule\//, /^\/kiosk\//, /^\/[^/]+\/book$/, /^\/[^/]+\/gift-card$/];
       function sync() {
         var p = location.pathname;
         var hide = HIDE.some(function (re) { return re.test(p); });

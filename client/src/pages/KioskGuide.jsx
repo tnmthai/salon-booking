@@ -334,7 +334,7 @@ export default function KioskGuide() {
           <h2 className="text-2xl font-bold text-gray-900 mb-4">🔗 Quick Links</h2>
           <div className="bg-white rounded-xl border p-6">
             <div className="grid md:grid-cols-2 gap-4">
-              <Link to="/register" className="block bg-pink-50 hover:bg-pink-100 rounded-lg p-4 transition">
+              <Link to="/start" className="block bg-pink-50 hover:bg-pink-100 rounded-lg p-4 transition">
                 <h3 className="font-semibold text-pink-700">Create a Salon Account</h3>
                 <p className="text-sm text-pink-600 mt-1">Get started with Timia — free plan available</p>
               </Link>

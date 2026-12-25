@@ -11,7 +11,7 @@ Timia lets salon owners take online bookings, payments, and loyalty rewards with
 - [Pricing](https://www.timia.nz/pricing): Plans and pricing, including the free forever plan.
 - [Explore salons](https://www.timia.nz/explore): Directory of salons using Timia, bookable online.
 - [Timia vs Timely](https://www.timia.nz/compare/timely): Honest feature and price comparison with Timely for NZ salons.
-- [Sign up](https://www.timia.nz/register): Create a free Timia account.
+- [Sign up](https://www.timia.nz/start): Create a free Timia account.
 - [About](https://www.timia.nz/about): Why Timia was built and its values.
 - [Contact](https://www.timia.nz/contact): Support and sales contact.
 
