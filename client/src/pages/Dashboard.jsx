@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { api, getSalonTimezone, setSalonTimezone } from '../utils/api'
 import { useI18n } from '../utils/i18n'
-import { toast } from '../utils/notify'
+import { toast, confirmDialog } from '../utils/notify'
 
 
 export default function Dashboard() {
@@ -98,11 +98,22 @@ export default function Dashboard() {
   const setupDone = setupSteps.every(s => s.done)
 
   const updateStatus = async (id, status) => {
-    if (status === 'completed') {
-      await api.completeAppointment(id)
-    } else {
-      await api.updateAppointment(id, { status })
-    }
+    if (status === 'cancelled' && !await confirmDialog({
+      message: t('cancel_ask'), confirmLabel: t('cancel_yes'), cancelLabel: t('cancel_no'), danger: true,
+    })) return
+    try {
+      if (status === 'completed') {
+        await api.completeAppointment(id)
+      } else {
+        const saved = await api.updateAppointment(id, { status })
+        if (status === 'cancelled') {
+          const sent = saved.customer_notified
+          if (sent === 'sent') toast(t('cancel_emailed'), 'success')
+          else if (sent === 'no_email' || sent === 'failed') toast(t('cancel_not_emailed'), 'error')
+          else toast(t('cancel_done'), 'success')
+        }
+      }
+    } catch (e) { toast(e.message, 'error') }
     loadAppts()
   }
 
@@ -302,6 +313,9 @@ export default function Dashboard() {
                     <td className="p-3 text-sm font-medium">${a.price}</td>
                     <td className="p-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[a.status] || 'bg-gray-100'}`}>{a.status}</span>
+                      {a.status === 'confirmed' && (a.proposal_status === 'pending' || a.proposal_status === 'declined') && (
+                        <div className="text-xs text-amber-700 mt-1">{t(a.proposal_status === 'pending' ? 'waiting_reply' : 'declined_new_time')}</div>
+                      )}
                     </td>
                     <td className="p-3">
                       {a.status === 'confirmed' && (

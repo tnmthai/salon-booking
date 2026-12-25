@@ -30,6 +30,29 @@ function nzParts(utc) {
   const g = (t) => parseInt(parts.find(p => p.type === t).value)
   return { hour: g('hour'), minute: g('minute') }
 }
+// Value for <input type="time">, which only accepts 24-hour HH:MM.
+function nzTimeInput(utc) {
+  const { hour, minute } = nzParts(utc)
+  return `${String(hour % 24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+// Salon wall-clock time to UTC, whatever timezone the browser is in.
+function nzToUtc(dateStr, minutes) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const wall = Date.UTC(y, m - 1, d, 0, minutes)
+  const offsetAt = (ts) => {
+    const at = new Date(ts)
+    return new Date(at.toLocaleString('en-US', { timeZone: TZ })) - new Date(at.toLocaleString('en-US', { timeZone: 'UTC' }))
+  }
+  // Second pass corrects days when daylight saving starts or ends.
+  return new Date(wall - offsetAt(wall - offsetAt(wall)))
+}
+// Tell the owner whether the customer knows about the change.
+function toastNotified(done, result) {
+  if (result === 'sent') toast(`${done} The customer has been emailed.`, 'success')
+  else if (result === 'no_email') toast(`${done} This customer has no email address, so please call them.`, 'error')
+  else if (result === 'failed') toast(`${done} The email could not be sent, so please call the customer.`, 'error')
+  else if (result === 'demo') toast(`${done} No email is sent from the demo salon.`, 'success')
+}
 function todayNZ() { return new Date().toLocaleDateString('en-CA', { timeZone: TZ }) }
 function shiftDateNZ(d, off) { const dt = new Date(d + 'T12:00:00'); dt.setDate(dt.getDate() + off); return dt.toLocaleDateString('en-CA', { timeZone: TZ }) }
 function fmtDateLabel(d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-NZ', { timeZone: TZ, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) }
@@ -53,18 +76,23 @@ function getLunchBreak(breaks, staffId, date) {
   return breaks[breakKey(staffId, date)] || null
 }
 
-function BookingModal({ appt, onClose, onUpdate, services }) {
+function BookingModal({ appt, move, onClose, onUpdate, services }) {
   const [status, setStatus] = useState(appt.status)
-  const [newDate, setNewDate] = useState(nzDateStr(appt.start_time))
-  const [newTime, setNewTime] = useState(nzTimeStr(appt.start_time).replace(/\s/g, ''))
-  const [showReschedule, setShowReschedule] = useState(false)
+  // `move` is set when the booking was dragged to a new slot.
+  const [newDate, setNewDate] = useState(nzDateStr(move?.start || appt.start_time))
+  const [newTime, setNewTime] = useState(nzTimeInput(move?.start || appt.start_time))
+  const [showReschedule, setShowReschedule] = useState(!!move)
   const [showAddService, setShowAddService] = useState(false)
   const [saving, setSaving] = useState(false)
   const [checkIn, setCheckIn] = useState(false)
 
   const handleStatus = async (s) => {
     setSaving(true)
-    try { await api.updateAppointment(appt.id, { status: s }); setStatus(s); onUpdate() } catch (e) { toast(e.message, 'error') }
+    try {
+      const saved = await api.updateAppointment(appt.id, { status: s })
+      if (s === 'cancelled') toastNotified('Booking cancelled.', saved.customer_notified)
+      setStatus(s); onUpdate()
+    } catch (e) { toast(e.message, 'error') }
     setSaving(false)
   }
 
@@ -78,18 +106,35 @@ function BookingModal({ appt, onClose, onUpdate, services }) {
     setSaving(false)
   }
 
-  const handleReschedule = async () => {
+  const canAsk = status === 'confirmed' && !!appt.customer_email
+
+  // ask = true: email the customer and wait. ask = false: move it right now.
+  const handleReschedule = async (ask) => {
+    if (!newDate || !newTime) { toast('Pick a new date and time', 'error'); return }
     setSaving(true)
     try {
       const [h, m] = newTime.split(':').map(Number)
-      const ld = new Date(newDate + 'T00:00:00'); ld.setHours(h, m, 0, 0)
-      const nzS = ld.toLocaleString('en-US', { timeZone: TZ })
-      const utcS = ld.toLocaleString('en-US', { timeZone: 'UTC' })
-      const off = new Date(nzS).getTime() - new Date(utcS).getTime()
-      const utcStart = new Date(ld.getTime() - off)
-      const dur = (new Date(appt.end_time) - new Date(appt.start_time))
-      await api.updateAppointment(appt.id, { start_time: utcStart.toISOString(), end_time: new Date(utcStart.getTime() + dur).toISOString() })
+      const start = nzToUtc(newDate, h * 60 + m)
+      const staff = move ? { staff_id: move.staffId } : {}
+      if (ask) {
+        const saved = await api.proposeTime(appt.id, { start_time: start.toISOString(), ...staff })
+        toastNotified('New time offered. The booking moves when the customer accepts.', saved.customer_notified)
+      } else {
+        const dur = new Date(appt.end_time) - new Date(appt.start_time)
+        const saved = await api.updateAppointment(appt.id, { start_time: start.toISOString(), end_time: new Date(start.getTime() + dur).toISOString(), ...staff })
+        toastNotified('Booking moved.', saved.customer_notified)
+      }
       onUpdate(); onClose()
+    } catch (e) { toast(e.message, 'error') }
+    setSaving(false)
+  }
+
+  const handleWithdraw = async () => {
+    setSaving(true)
+    try {
+      await api.withdrawProposedTime(appt.id)
+      toast('Offer withdrawn. The booking stays at its current time.', 'success')
+      onUpdate()
     } catch (e) { toast(e.message, 'error') }
     setSaving(false)
   }
@@ -144,6 +189,18 @@ function BookingModal({ appt, onClose, onUpdate, services }) {
           {appt.notes && <div><div className="text-xs text-gray-400 uppercase mb-1">Notes</div><div className="text-sm text-gray-600">{appt.notes}</div></div>}
           {appt.booking_code && <div><div className="text-xs text-gray-400 uppercase mb-1">Booking Code</div><div className="font-mono font-bold text-green-600">{appt.booking_code}</div></div>}
 
+          {status === 'confirmed' && appt.proposal_status === 'pending' && !showReschedule && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-800">
+              <div>Waiting for the customer to accept <strong>{fmtDateLabel(nzDateStr(appt.proposed_start_time))}, {nzTimeStr(appt.proposed_start_time)}</strong>. That time is held for them.</div>
+              <button onClick={handleWithdraw} disabled={saving} className="mt-2 underline font-medium disabled:opacity-50">Withdraw offer</button>
+            </div>
+          )}
+          {status === 'confirmed' && appt.proposal_status === 'declined' && !showReschedule && (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-700">
+              The customer declined {fmtDateLabel(nzDateStr(appt.proposed_start_time))}, {nzTimeStr(appt.proposed_start_time)}. Offer another time or cancel.
+            </div>
+          )}
+
           {showReschedule && (
             <div className="bg-gray-50 rounded-xl p-4 space-y-3">
               <div className="text-sm font-medium">Reschedule</div>
@@ -151,10 +208,17 @@ function BookingModal({ appt, onClose, onUpdate, services }) {
                 <input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} className="border rounded-lg px-3 py-1.5 text-sm flex-1" />
                 <input type="time" value={newTime} onChange={e => setNewTime(e.target.value)} className="border rounded-lg px-3 py-1.5 text-sm" />
               </div>
+              {canAsk && (
+                <button onClick={() => handleReschedule(true)} disabled={saving} className="w-full bg-pink-600 text-white py-2 rounded-lg text-sm font-medium disabled:opacity-50">{saving ? 'Saving...' : 'Ask customer to accept'}</button>
+              )}
               <div className="flex gap-2">
-                <button onClick={() => setShowReschedule(false)} className="flex-1 border py-1.5 rounded-lg text-sm">Cancel</button>
-                <button onClick={handleReschedule} disabled={saving} className="flex-1 bg-gray-900 text-white py-1.5 rounded-lg text-sm disabled:opacity-50">{saving ? 'Saving...' : 'Confirm'}</button>
+                <button onClick={() => (move ? onClose() : setShowReschedule(false))} className="flex-1 border py-1.5 rounded-lg text-sm">Back</button>
+                <button onClick={() => handleReschedule(false)} disabled={saving} className={`flex-1 py-1.5 rounded-lg text-sm disabled:opacity-50 ${canAsk ? 'border' : 'bg-gray-900 text-white'}`}>Move now</button>
               </div>
+              <p className="text-xs text-gray-500">
+                {canAsk ? 'Use "Move now" if the customer has already agreed. They still get an email with the new time.'
+                  : !appt.customer_email ? 'This customer has no email address, so please call them about the new time.' : ''}
+              </p>
             </div>
           )}
 
@@ -220,6 +284,7 @@ export default function Calendar() {
   const [showAllDates, setShowAllDates] = useState(false)
   const [loading, setLoading] = useState(false)
   const [selectedAppt, setSelectedAppt] = useState(null)
+  const [selectedMove, setSelectedMove] = useState(null)
   const [dragAppt, setDragAppt] = useState(null)
   const [dragLunch, setDragLunch] = useState(null)
   const [dragOver, setDragOver] = useState(null)
@@ -430,17 +495,15 @@ export default function Calendar() {
     // Handle appointment drop
     if (!dragAppt) return
 
-    const h = Math.floor(minutes / 60)
-    const m = minutes % 60
-
-    // Parse date parts from YYYY-MM-DD
-    const [yr, mo, dy] = targetDate.split('-').map(Number)
-    // Create UTC date then offset by NZ timezone
-    // NZ is UTC+12 (or +13 during DST), so subtract offset to get UTC
-    const tempDate = new Date(Date.UTC(yr, mo - 1, dy, h, m, 0))
-    // Get NZ offset for this date
-    const nzOffset = new Date(tempDate.toLocaleString('en-US', { timeZone: 'UTC' })).getTime() - new Date(tempDate.toLocaleString('en-US', { timeZone: TZ })).getTime()
-    const utcStart = new Date(tempDate.getTime() + nzOffset)
+    const utcStart = nzToUtc(targetDate, minutes)
+    // A new time affects the customer, so let the owner choose to ask first.
+    // Changing only the staff member saves straight away, as before.
+    if (dragAppt.status === 'confirmed' && utcStart.getTime() !== new Date(dragAppt.start_time).getTime()) {
+      setSelectedMove({ start: utcStart.toISOString(), staffId: targetStaffId })
+      setSelectedAppt(dragAppt)
+      setDragAppt(null)
+      return
+    }
     const dur = new Date(dragAppt.end_time) - new Date(dragAppt.start_time)
     const utcEnd = new Date(utcStart.getTime() + dur)
 
@@ -651,7 +714,7 @@ export default function Calendar() {
                                   style={{ ...st, zIndex: 20 }}
                                   onClick={() => { if (!dragAppt && !dragLunch) setSelectedAppt(a) }}
                                 >
-                                  <div className="font-semibold truncate text-sm">{a.customer_name}</div>
+                                  <div className="font-semibold truncate text-sm">{a.status === 'confirmed' && a.proposal_status === 'pending' ? '⏳ ' : ''}{a.customer_name}</div>
                                   {parseInt(st.height) > 35 && <div className="truncate opacity-80 text-xs">{a.service_name}</div>}
                                   {parseInt(st.height) > 55 && <div className="opacity-60 text-xs">{nzTimeStr(a.start_time)}-{nzTimeStr(a.end_time)}</div>}
                                   {a.status === 'checked_in' && parseInt(st.height) > 35 && <div className="text-xs font-bold text-yellow-600">✋ CHECKED IN</div>}
@@ -784,7 +847,7 @@ export default function Calendar() {
                                   onClick={(e) => { if (!dragAppt && !dragLunch) setSelectedAppt(a) }}
                                   title={`${a.customer_name} — ${a.service_name}\n${nzTimeStr(a.start_time)} - ${nzTimeStr(a.end_time)}`}
                                 >
-                                  <div className="font-semibold truncate text-sm">{a.customer_name}</div>
+                                  <div className="font-semibold truncate text-sm">{a.status === 'confirmed' && a.proposal_status === 'pending' ? '⏳ ' : ''}{a.customer_name}</div>
                                   {parseInt(st.height) > 30 && <div className="truncate opacity-80 text-xs">{a.service_name}</div>}
                                   {parseInt(st.height) > 50 && <div className="opacity-60 text-xs">{nzTimeStr(a.start_time)}-{nzTimeStr(a.end_time)}</div>}
                                   {a.status === 'checked_in' && parseInt(st.height) > 30 && <div className="text-xs font-bold text-yellow-600">✋ CHECKED IN</div>}
@@ -815,8 +878,9 @@ export default function Calendar() {
         <BookingModal
           appt={selectedAppt}
           services={services}
-          onClose={() => setSelectedAppt(null)}
-          onUpdate={() => { loadAppts(); setSelectedAppt(null) }}
+          move={selectedMove}
+          onClose={() => { setSelectedAppt(null); setSelectedMove(null) }}
+          onUpdate={() => { loadAppts(); setSelectedAppt(null); setSelectedMove(null) }}
         />
       )}
     </div>

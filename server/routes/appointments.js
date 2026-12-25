@@ -4,6 +4,10 @@ const { authMiddleware } = require('../middleware/auth');
 const { validateName, validatePhone, validateEmail, validateText } = require('../utils/validation');
 
 const { isSuperAdmin } = require('../middleware/auth');
+const {
+  getBooking, hasConflict, newToken, withdrawProposal,
+  notifyCancelledBySalon, notifyRescheduled, notifyProposal,
+} = require('../utils/booking-changes');
 
 async function getSalonTimezone(salonId) {
   if (!salonId) return 'Pacific/Auckland';
@@ -61,12 +65,17 @@ router.get('/', authMiddleware, async (req, res) => {
         c.name as customer_name, c.phone as customer_phone, c.email as customer_email,
         COALESCE(a.service_name, s.name) as service_name, s.price as service_price,
         st.name as staff_name,
-        sal.name as salon_name
+        sal.name as salon_name,
+        p.status as proposal_status, p.start_time as proposed_start_time
       FROM appointments a
       LEFT JOIN customers c ON a.customer_id = c.id
       LEFT JOIN services s ON a.service_id = s.id
       LEFT JOIN staff st ON a.staff_id = st.id
       LEFT JOIN salons sal ON a.salon_id = sal.id
+      LEFT JOIN LATERAL (
+        SELECT status, start_time FROM reschedule_proposals
+        WHERE appointment_id = a.id ORDER BY id DESC LIMIT 1
+      ) p ON true
       ${whereClause}
       ORDER BY a.start_time ASC
     `, params);
@@ -130,7 +139,13 @@ async function generateStaffSlots(staffId, salonId, date, duration, tz) {
   const utcEnd = localToUtc(date, 23, 59, tz);
   const appts = await db.query(
     `SELECT start_time, end_time FROM appointments 
-     WHERE staff_id = $1 AND start_time >= $2 AND start_time <= $3 AND status != 'cancelled'`,
+     WHERE staff_id = $1 AND start_time >= $2 AND start_time <= $3 AND status != 'cancelled'
+     UNION ALL
+     -- times offered to a customer and still waiting for an answer
+     SELECT p.start_time, p.start_time + (a.end_time - a.start_time)
+     FROM reschedule_proposals p JOIN appointments a ON a.id = p.appointment_id
+     WHERE p.staff_id = $1 AND p.start_time >= $2 AND p.start_time <= $3
+       AND p.status = 'pending' AND a.status = 'confirmed'`,
     [staffId, utcStart.toISOString(), utcEnd.toISOString()]
   );
 
@@ -472,6 +487,7 @@ router.put('/:id/cancel', async (req, res) => {
       "UPDATE appointments SET status = 'cancelled' WHERE id = $1 RETURNING *",
       [req.params.id]
     );
+    await withdrawProposal(req.params.id);
 
     // Send cancellation email (non-blocking)
     try {
@@ -562,6 +578,7 @@ router.put('/:id/reschedule', async (req, res) => {
       'UPDATE appointments SET start_time = $1, end_time = $2 WHERE id = $3 RETURNING *',
       [newStart.toISOString(), newEnd.toISOString(), req.params.id]
     );
+    await withdrawProposal(req.params.id);
 
     // Send reschedule email (non-blocking)
     try {
@@ -702,6 +719,14 @@ router.put('/:id', authMiddleware, async (req, res) => {
 
     if (updates.length === 0) return res.status(400).json({ error: 'No fields to update' });
 
+    const before = await getBooking(req.params.id);
+    if (!before || (!isSuperAdmin(req.user.email) && before.salon_id !== req.user.salon_id)) {
+      return res.status(404).json({ error: 'Appointment not found' });
+    }
+    const isCancelling = status === 'cancelled' && before.status !== 'cancelled';
+    const isMoving = !!start_time && new Date(start_time).getTime() !== new Date(before.start_time).getTime();
+    if (isMoving) updates.push('reminder_sent=false');
+
     if (isSuperAdmin(req.user.email)) {
       query = `UPDATE appointments SET ${updates.join(', ')} WHERE id=$${idx++} RETURNING *`;
       values.push(req.params.id);
@@ -712,7 +737,78 @@ router.put('/:id', authMiddleware, async (req, res) => {
     params = values;
     const { rows } = await db.query(query, params);
     if (!rows.length) return res.status(404).json({ error: 'Appointment not found' });
-    res.json(rows[0]);
+
+    if (isCancelling || isMoving || (status && status !== before.status)) await withdrawProposal(req.params.id);
+
+    // Tell the customer. Skipped for bookings already in the past, where the
+    // owner is only tidying up records.
+    let customer_notified;
+    if (isCancelling && new Date(before.start_time) > new Date()) {
+      customer_notified = await notifyCancelledBySalon(before);
+    } else if (isMoving && rows[0].status === 'confirmed' && new Date(rows[0].start_time) > new Date()) {
+      customer_notified = await notifyRescheduled(await getBooking(req.params.id), before.start_time);
+    }
+    res.json({ ...rows[0], customer_notified });
+  } catch (err) {
+    console.error('[ERROR]', err.message);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST propose a new time. The booking only moves once the customer accepts.
+router.post('/:id/propose-time', authMiddleware, async (req, res) => {
+  try {
+    const start = new Date(req.body.start_time);
+    if (!req.body.start_time || isNaN(start)) return res.status(400).json({ error: 'Pick a new date and time' });
+    if (start <= new Date()) return res.status(400).json({ error: 'The new time must be in the future' });
+
+    const booking = await getBooking(req.params.id);
+    if (!booking || (!isSuperAdmin(req.user.email) && booking.salon_id !== req.user.salon_id)) {
+      return res.status(404).json({ error: 'Appointment not found' });
+    }
+    if (booking.status !== 'confirmed') return res.status(400).json({ error: 'Only confirmed bookings can be moved' });
+    if (!booking.customer_email) return res.status(400).json({ error: 'This customer has no email address' });
+
+    const staffId = req.body.staff_id || booking.staff_id;
+    const staff = await db.query('SELECT name FROM staff WHERE id = $1 AND salon_id = $2', [staffId, booking.salon_id]);
+    if (!staff.rows.length) return res.status(400).json({ error: 'Staff member not found' });
+    if (start.getTime() === new Date(booking.start_time).getTime()) {
+      return res.status(400).json({ error: 'The new time is the same as the current time' });
+    }
+
+    const end = new Date(start.getTime() + (new Date(booking.end_time) - new Date(booking.start_time)));
+    if (await hasConflict(db, { staffId, appointmentId: booking.id, start, end })) {
+      return res.status(409).json({ error: 'That time clashes with another booking' });
+    }
+
+    await withdrawProposal(booking.id);
+    const { rows } = await db.query(
+      `INSERT INTO reschedule_proposals (appointment_id, staff_id, token, old_start_time, start_time)
+       SELECT id, $2, $3, start_time, $4 FROM appointments WHERE id = $1 RETURNING *`,
+      [booking.id, staffId, newToken(), start.toISOString()]
+    );
+
+    const customer_notified = await notifyProposal(booking, rows[0], staff.rows[0].name);
+    if (customer_notified === 'failed') {
+      await withdrawProposal(booking.id);
+      return res.status(502).json({ error: 'The email could not be sent, so nothing was changed. Please try again or call the customer.' });
+    }
+    res.status(201).json({ proposed_start_time: rows[0].start_time, customer_notified });
+  } catch (err) {
+    console.error('[ERROR]', err.message);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE withdraw an unanswered proposal and release the held slot
+router.delete('/:id/propose-time', authMiddleware, async (req, res) => {
+  try {
+    const booking = await getBooking(req.params.id);
+    if (!booking || (!isSuperAdmin(req.user.email) && booking.salon_id !== req.user.salon_id)) {
+      return res.status(404).json({ error: 'Appointment not found' });
+    }
+    await withdrawProposal(booking.id);
+    res.json({ message: 'Withdrawn' });
   } catch (err) {
     console.error('[ERROR]', err.message);
     res.status(500).json({ error: 'Internal server error' });

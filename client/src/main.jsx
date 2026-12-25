@@ -17,6 +17,7 @@ import Calendar from './pages/Calendar'
 import Booking from './pages/Booking'
 import GiftCard from './pages/GiftCard'
 import Lookup from './pages/Lookup'
+import RescheduleReply from './pages/RescheduleReply'
 import Terms from './pages/Terms'
 import Privacy from './pages/Privacy'
 import Cookies from './pages/Cookies'
@@ -254,7 +255,7 @@ function AdminLayout({ salon, user, onLogout }) {
 function GA4Tracker() {
   const location = window.location;
   useEffect(() => {
-    if (typeof window.gtag === 'function') {
+    if (typeof window.gtag === 'function' && !location.pathname.startsWith('/reschedule/')) {
       window.gtag('event', 'page_view', {
         page_path: location.pathname + location.search,
         page_location: location.href,
@@ -316,6 +317,7 @@ function AppInner() {
         <Route path="/login" element={isLoggedIn() ? <Navigate to="/admin" /> : <Login onLogin={handleLogin} />} />
         <Route path="/register" element={isLoggedIn() ? <Navigate to="/admin" /> : <Register onLogin={handleLogin} />} />
         <Route path="/lookup" element={<Lookup />} />
+        <Route path="/reschedule/:token" element={<RescheduleReply />} />
         <Route path="/features" element={<Features />} />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/about" element={<About />} />

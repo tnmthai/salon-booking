@@ -207,6 +207,77 @@ function rescheduleEmail({ customerName, salonName, serviceName, staffName, oldD
   `;
 }
 
+/* Shared frame for emails about a change the salon made to a booking. */
+function changeEmail({ icon, title, body }) {
+  return `
+    <!DOCTYPE html><html><head><meta charset="utf-8"></head>
+    <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;padding:20px;background:#f9fafb;">
+      <div style="background:white;border-radius:12px;padding:32px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+        <div style="text-align:center;margin-bottom:24px;">
+          <div style="font-size:40px;margin-bottom:8px;">${icon}</div>
+          <h1 style="color:#111;font-size:24px;margin:0;">${title}</h1>
+        </div>
+        ${body}
+      </div>
+    </body></html>
+  `;
+}
+
+/* Values are escaped here, so callers pass them raw. */
+function detailsTable(rows, background) {
+  const cells = rows.filter(([, value]) => value).map(([label, value]) =>
+    `<tr><td style="padding:6px 0;color:#888;">${label}</td><td style="padding:6px 0;font-weight:600;">${escapeHtml(value)}</td></tr>`).join('');
+  return `<div style="background:${background};border-radius:8px;padding:20px;margin:24px 0;"><table style="width:100%;font-size:14px;color:#333;">${cells}</table></div>`;
+}
+
+function buttonHtml(url, label) {
+  return `<div style="text-align:center;margin:24px 0;"><a href="${escapeHtml(url)}" style="display:inline-block;background:#db2777;color:white;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:16px;">${label}</a></div>`;
+}
+
+function salonCancelledEmail({ customerName, salonName, serviceName, staffName, date, time, salonPhone, bookingUrl }) {
+  return changeEmail({
+    icon: '❌', title: 'Booking Cancelled',
+    body: `
+        <p style="color:#555;font-size:16px;">Hi ${escapeHtml(customerName)},</p>
+        <p style="color:#555;">We're sorry, <strong>${escapeHtml(salonName)}</strong> had to cancel your appointment.</p>
+        ${detailsTable([['Service', serviceName], ['Staff', staffName], ['Date', date], ['Time', time]], '#fef2f2')}
+        <p style="color:#555;">You can book another time online${salonPhone ? `, or call the salon on <strong>${escapeHtml(salonPhone)}</strong>` : ''}.</p>
+        ${buttonHtml(bookingUrl, 'Book another time')}`,
+  });
+}
+
+function rescheduleProposalEmail({ customerName, salonName, serviceName, staffName, oldDate, oldTime, newDate, newTime, salonPhone, respondUrl }) {
+  return changeEmail({
+    icon: '📅', title: 'Can you make a new time?',
+    body: `
+        <p style="color:#555;font-size:16px;">Hi ${escapeHtml(customerName)},</p>
+        <p style="color:#555;"><strong>${escapeHtml(salonName)}</strong> needs to move your appointment and would like to offer you a new time.</p>
+        ${detailsTable([['Service', serviceName], ['Staff', staffName], ['Current time', `${oldDate} at ${oldTime}`]], '#f9fafb')}
+        <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:8px;padding:16px;margin:24px 0;">
+          <div style="font-size:12px;color:#888;text-transform:uppercase;margin-bottom:8px;">New time offered</div>
+          <div style="font-size:18px;font-weight:700;color:#16a34a;">${newDate}</div>
+          <div style="font-size:16px;font-weight:600;color:#16a34a;">${newTime}</div>
+        </div>
+        ${buttonHtml(respondUrl, 'Reply to the new time')}
+        <p style="color:#555;font-size:14px;">Your booking has not changed yet. It only moves if you press OK on the next page.${salonPhone ? ` If neither time works, call the salon on <strong>${escapeHtml(salonPhone)}</strong>.` : ''}</p>`,
+  });
+}
+
+function proposalReplyEmail({ accepted, customerName, customerPhone, salonName, serviceName, staffName, oldDate, oldTime, newDate, newTime, calendarUrl }) {
+  const was = `${oldDate} at ${oldTime}`;
+  const offered = `${newDate} at ${newTime}`;
+  return changeEmail({
+    icon: accepted ? '✅' : '⚠️', title: accepted ? 'New time accepted' : 'New time declined',
+    body: `
+        <p style="color:#555;"><strong>${escapeHtml(customerName)}</strong> ${accepted
+    ? `accepted the new time at <strong>${escapeHtml(salonName)}</strong>. Your calendar is updated.`
+    : 'cannot make the new time. The booking is <strong>still at the original time</strong>. Please offer another time, or cancel it.'}</p>
+        ${detailsTable([['Customer', customerName], ['Phone', customerPhone], ['Service', serviceName], ['Staff', staffName],
+    [accepted ? 'Old time' : 'Booked time', was], [accepted ? 'New time' : 'Declined time', offered]], accepted ? '#f0fdf4' : '#fef2f2')}
+        ${buttonHtml(calendarUrl, 'Open calendar')}`,
+  });
+}
+
 function reminderEmail({ customerName, salonName, serviceName, staffName, date, time, duration, price, address, bookingCode }) {
   customerName = escapeHtml(customerName); salonName = escapeHtml(salonName); serviceName = escapeHtml(serviceName); staffName = escapeHtml(staffName); address = escapeHtml(address); bookingCode = escapeHtml(bookingCode);
   return `
@@ -434,4 +505,4 @@ function verificationCodeEmail({ code, email }) {
   `;
 }
 
-module.exports = { NOTIFY_EMAIL, sendEmail, bookingConfirmationEmail, shopOwnerNotificationEmail, cancellationEmail, cancellationOwnerEmail, rescheduleEmail, reminderEmail, reviewRequestEmail, newShopNotificationEmail, completionEmail, loyaltyReminderEmail, verificationCodeEmail };
+module.exports = { NOTIFY_EMAIL, sendEmail, bookingConfirmationEmail, shopOwnerNotificationEmail, cancellationEmail, cancellationOwnerEmail, rescheduleEmail, reminderEmail, reviewRequestEmail, newShopNotificationEmail, completionEmail, loyaltyReminderEmail, verificationCodeEmail, salonCancelledEmail, rescheduleProposalEmail, proposalReplyEmail };
