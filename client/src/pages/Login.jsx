@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api } from '../utils/api'
+import { api, setToken } from '../utils/api'
 import { useI18n } from '../utils/i18n'
 
 export default function Login({ onLogin }) {
@@ -107,6 +107,12 @@ export default function Login({ onLogin }) {
     setLoading(true)
     try {
       const data = await api.verifyCode({ email, code: codeStr })
+      if (data.is_new) {
+        // A full load: once signed in, the router sends this page to the dashboard.
+        setToken(data.token)
+        window.location.assign('/admin/setup')
+        return
+      }
       onLogin(data.token, data.salon, data.user)
       navigate('/admin')
     } catch (err) {

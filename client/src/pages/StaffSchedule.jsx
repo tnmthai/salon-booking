@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { api } from '../utils/api'
 import { toast } from '../utils/notify'
+import { useI18n } from '../utils/i18n'
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -23,6 +24,14 @@ function genTimeSlots() {
 const TIME_SLOTS = genTimeSlots();
 
 // Convert API working_hours rows → day-by-day schedule with multiple slots
+// Nothing saved yet: suggest Monday to Friday, 9 to 5. Seven days off looked
+// finished, and nobody could book.
+function suggestedSchedule() {
+  return DAYS.map((_, day) => ({
+    day_of_week: day, is_active: day >= 1 && day <= 5, slots: [{ start: '09:00', end: '17:00' }],
+  }));
+}
+
 function buildScheduleFromApi(data) {
   return DAYS.map((_, dayIndex) => {
     const dayRows = data.filter(d => d.day_of_week === dayIndex);
@@ -59,11 +68,13 @@ function flattenSchedule(schedule) {
 }
 
 export default function StaffSchedule() {
+  const { t } = useI18n()
   const [staff, setStaff] = useState([])
   const [selectedStaff, setSelectedStaff] = useState(null)
   const [schedule, setSchedule] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [unsaved, setUnsaved] = useState(false)
 
   const isSuperAdmin = (() => {
     try {
@@ -106,7 +117,9 @@ export default function StaffSchedule() {
   useEffect(() => {
     if (!selectedStaff) return
     api.getWorkingHours(selectedStaff.id).then(data => {
-      setSchedule(buildScheduleFromApi(data))
+      const empty = data.length === 0
+      setUnsaved(empty)
+      setSchedule(empty ? suggestedSchedule() : buildScheduleFromApi(data))
     }).catch(() => {
       setSchedule(buildScheduleFromApi([]))
     })
@@ -169,6 +182,7 @@ export default function StaffSchedule() {
     try {
       const flat = flattenSchedule(schedule)
       await api.setWorkingHours(selectedStaff.id, flat)
+      setUnsaved(false)
       toast('Schedule saved!', 'success')
     } catch (err) {
       toast('Error: ' + err.message, 'error')
@@ -208,6 +222,7 @@ export default function StaffSchedule() {
             <p className="text-sm text-gray-500">{selectedStaff.role || 'Staff'}</p>
           </div>
 
+          {unsaved && <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 mb-6 text-sm">{t('scheduleSuggested')}</div>}
           <div className="bg-white rounded-xl shadow overflow-hidden">
             <div className="grid grid-cols-1 divide-y">
               {schedule.map((day, index) => (

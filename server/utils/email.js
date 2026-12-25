@@ -278,6 +278,42 @@ function proposalReplyEmail({ accepted, customerName, customerPhone, salonName, 
   });
 }
 
+/* Sent to a new owner straight after signup, in English or Vietnamese. */
+function welcomeEmail({ ownerName, salonName, slug, lang }) {
+  const app = (process.env.APP_URL || 'https://www.timia.nz').replace(/\/$/, '');
+  const link = `${app}/${slug}/book`;
+  const c = lang === 'vi' ? {
+    subject: 'Chào mừng bạn đến với Timia: còn 2 bước nữa',
+    title: 'Chào mừng đến với Timia', hi: 'Chào',
+    intro: `<strong>${escapeHtml(salonName)}</strong> đã có tài khoản. Khách đặt lịch được khi bạn làm xong 2 bước này:`,
+    s1: 'Chọn dịch vụ và nhập giá', s2: 'Chọn ngày và giờ mở cửa', button: 'Tiếp tục cài đặt',
+    link: 'Link đặt lịch để bạn gửi cho khách sau khi cài xong:',
+    help: 'Cần giúp? Gửi bảng giá cho chúng tôi, chúng tôi nhập giúp miễn phí. Nhắn qua',
+    or: 'hoặc email',
+  } : {
+    subject: 'Welcome to Timia: 2 steps to go',
+    title: 'Welcome to Timia', hi: 'Hi',
+    intro: `<strong>${escapeHtml(salonName)}</strong> has an account. Customers can book once you finish these 2 steps:`,
+    s1: 'Choose your services and add prices', s2: 'Choose your opening days and hours', button: 'Continue setup',
+    link: 'Your booking link, to share once setup is done:',
+    help: 'Need a hand? Send us your price list and we will enter it for you, free. Message us on',
+    or: 'or email',
+  };
+  return {
+    subject: c.subject,
+    html: changeEmail({
+      icon: '👋', title: c.title,
+      body: `
+        <p style="color:#555;font-size:16px;">${c.hi} ${escapeHtml(ownerName)},</p>
+        <p style="color:#555;">${c.intro}</p>
+        <ol style="color:#333;line-height:1.8;"><li>${c.s1}</li><li>${c.s2}</li></ol>
+        ${buttonHtml(`${app}/admin/setup`, c.button)}
+        <p style="color:#555;font-size:14px;">${c.link}<br><a href="${escapeHtml(link)}" style="color:#db2777;">${escapeHtml(link)}</a></p>
+        <p style="color:#555;font-size:14px;">${c.help} <a href="https://m.me/timia.nz" style="color:#db2777;">Messenger</a> ${c.or} <a href="mailto:support@timia.nz" style="color:#db2777;">support@timia.nz</a>.</p>`,
+    }),
+  };
+}
+
 function reminderEmail({ customerName, salonName, serviceName, staffName, date, time, duration, price, address, bookingCode }) {
   customerName = escapeHtml(customerName); salonName = escapeHtml(salonName); serviceName = escapeHtml(serviceName); staffName = escapeHtml(staffName); address = escapeHtml(address); bookingCode = escapeHtml(bookingCode);
   return `
@@ -505,4 +541,4 @@ function verificationCodeEmail({ code, email }) {
   `;
 }
 
-module.exports = { NOTIFY_EMAIL, sendEmail, bookingConfirmationEmail, shopOwnerNotificationEmail, cancellationEmail, cancellationOwnerEmail, rescheduleEmail, reminderEmail, reviewRequestEmail, newShopNotificationEmail, completionEmail, loyaltyReminderEmail, verificationCodeEmail, salonCancelledEmail, rescheduleProposalEmail, proposalReplyEmail };
+module.exports = { NOTIFY_EMAIL, sendEmail, bookingConfirmationEmail, shopOwnerNotificationEmail, cancellationEmail, cancellationOwnerEmail, rescheduleEmail, reminderEmail, reviewRequestEmail, newShopNotificationEmail, completionEmail, loyaltyReminderEmail, verificationCodeEmail, salonCancelledEmail, rescheduleProposalEmail, proposalReplyEmail, welcomeEmail };

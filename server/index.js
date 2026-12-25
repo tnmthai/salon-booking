@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const { bookableSql } = require('./utils/salon-ready');
 const path = require('path');
 const pool = require('./db');
 const { seedAdmin, addTimezoneColumn, addStaffActiveColumn, addServiceNameColumn, addUserActiveColumn, addWebsiteColumn, addGiftCardsTable } = require('./initdb');
@@ -136,6 +137,7 @@ app.use(express.json({ limit: '10kb' }));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/services', require('./routes/services'));
 app.use('/api/staff', require('./routes/staff'));
+app.use('/api/setup', require('./routes/setup'));
 app.use('/api/appointments', require('./routes/appointments'));
 app.use('/api/reschedule', require('./routes/reschedule'));
 app.use('/api/customers', require('./routes/customers'));
@@ -202,11 +204,9 @@ app.post('/api/contact', async (req, res) => {
 app.get('/api/salons', async (req, res) => {
   try {
     const { rows } = await pool.query(`
-      SELECT s.id, s.name, s.slug, s.address, s.phone, s.description, s.plan, s.show_on_landing,
-        u.name as owner_name, u.id as owner_id
+      SELECT s.id, s.name, s.slug, s.address, s.phone, s.description
       FROM salons s
-      LEFT JOIN users u ON u.salon_id = s.id AND u.role = 'owner'
-      WHERE s.show_on_landing = true
+      WHERE s.show_on_landing = true AND ${bookableSql('s')}
       ORDER BY s.name
     `);
     res.json(rows);
@@ -220,11 +220,9 @@ app.get('/api/salons', async (req, res) => {
 app.get('/api/explore/salons', async (req, res) => {
   try {
     const { rows } = await pool.query(`
-      SELECT s.id, s.name, s.slug, s.address, s.phone, s.description, s.plan, s.show_on_landing, s.show_in_explore,
-        u.name as owner_name, u.id as owner_id
+      SELECT s.id, s.name, s.slug, s.address, s.phone, s.description
       FROM salons s
-      LEFT JOIN users u ON u.salon_id = s.id AND u.role = 'owner'
-      WHERE s.show_in_explore = true
+      WHERE s.show_in_explore = true AND ${bookableSql('s')}
       ORDER BY s.name
     `);
     res.json(rows);
@@ -843,7 +841,7 @@ app.get('/sitemap.xml', async (req, res) => {
     let salonUrls = '';
     try {
       const { rows } = await pool.query(
-        "SELECT slug, created_at FROM salons WHERE show_in_explore = true ORDER BY created_at DESC"
+        `SELECT s.slug, s.created_at FROM salons s WHERE s.show_in_explore = true AND ${bookableSql('s')} ORDER BY s.created_at DESC`
       );
       salonUrls = rows.map(s => `  <url>
     <loc>https://www.timia.nz/${s.slug}/book</loc>

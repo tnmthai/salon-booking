@@ -63,11 +63,6 @@ export default function About() {
     { icon: '🔧', title: t('about_v3_title'), desc: t('about_v3_desc') },
     { icon: '💡', title: t('about_v4_title'), desc: t('about_v4_desc') },
   ]
-  const stats = [
-    { number: '5000+', label: t('about_stat_bookings') },
-    { number: '99.9%', label: t('about_stat_uptime') },
-    { number: '4.8★', label: t('about_stat_rating') },
-  ]
   const team = [
     { name: t('about_eng_title'), desc: t('about_eng_desc'), icon: '⚙️' },
     { name: t('about_design_title'), desc: t('about_design_desc'), icon: '🎨' },
@@ -105,18 +100,6 @@ export default function About() {
                 <p className="text-gray-500 text-xs md:text-sm mt-1">{t('about_built_nz')}</p>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-      <section className="py-12 md:py-20 px-4 md:px-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
-            {stats.map((stat, i) => (
-              <div key={i} className="text-center">
-                <div className="text-2xl sm:text-3xl md:text-4xl font-bold bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent mb-1 md:mb-2">{stat.number}</div>
-                <div className="text-gray-500 text-xs md:text-sm">{stat.label}</div>
-              </div>
-            ))}
           </div>
         </div>
       </section>

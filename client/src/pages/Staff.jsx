@@ -35,6 +35,7 @@ export default function Staff() {
         setEditing(null)
       } else {
         await api.createStaff({ ...form, name: form.name.trim(), phone: form.phone?.trim() || '', email: form.email?.trim() || '' })
+        toast(t('staffAddedNext'), 'success', 7000)
       }
       setForm({ name: '', role: '', phone: '', email: '' })
       load()

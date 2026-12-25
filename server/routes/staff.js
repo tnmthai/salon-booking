@@ -12,7 +12,8 @@ router.get('/public/:slug', async (req, res) => {
     if (!salon.rows.length) return res.status(404).json({ error: 'Salon not found' });
 
     const { rows } = await db.query(
-      'SELECT * FROM staff WHERE salon_id = $1 AND active = true ORDER BY name',
+      // Public: never add phone, email or user_id here.
+      'SELECT id, name, avatar_url, color FROM staff WHERE salon_id = $1 AND active = true ORDER BY name',
       [salon.rows[0].id]
     );
     res.json(rows);

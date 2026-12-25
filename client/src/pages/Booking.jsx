@@ -27,6 +27,8 @@ export default function Booking() {
   const [salon, setSalon] = useState(null)
   const [services, setServices] = useState([])
   const [staffList, setStaffList] = useState([])
+  // null until both lists arrive, then whether customers can book at all
+  const [ready, setReady] = useState(null)
   const [slots, setSlots] = useState([])
   const [gallery, setGallery] = useState([])
   const [reviews, setReviews] = useState([])
@@ -56,8 +58,11 @@ export default function Booking() {
       setSalonTimezone(tz)
       api.trackVisit(salonData.id, 'booking').catch(() => {})
     }).catch(() => setError(t('salonNotFound')))
-    api.getPublicServices(slug).then(setServices).catch(console.error)
-    api.getPublicStaff(slug).then(setStaffList).catch(console.error)
+    Promise.all([api.getPublicServices(slug), api.getPublicStaff(slug)]).then(([svc, stf]) => {
+      setServices(svc)
+      setStaffList(stf)
+      setReady(svc.length > 0 && stf.length > 0)
+    }).catch(console.error)
     api.getPublicGallery(slug).then(setGallery).catch(console.error)
     api.getPublicReviews(slug).then(setReviews).catch(console.error)
     api.getSalonRating(slug).then(setSalonRating).catch(console.error)
@@ -308,7 +313,13 @@ export default function Booking() {
               </div>
             )}
 
-            {services.length === 0 && <p className="text-gray-400 text-center py-8">{t('loadingServices')}</p>}
+            {ready === null && <p className="text-gray-400 text-center py-8">{t('loadingServices')}</p>}
+            {ready === false && (
+              <div className="bg-white rounded-xl border p-6 text-center">
+                <p className="font-medium text-gray-900">{t('notBookableYet')}</p>
+                {salon?.phone && <a href={`tel:${salon.phone.replace(/[^\d+]/g, '')}`} className="inline-block mt-3 text-pink-600 font-medium">📞 {salon.phone}</a>}
+              </div>
+            )}
 
             {Object.entries(groupedServices).map(([category, items]) => (
               <div key={category} className="mb-6">

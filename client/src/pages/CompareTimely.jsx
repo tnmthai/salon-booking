@@ -66,7 +66,6 @@ export default function CompareTimely() {
     { feature: t('compare_row7_feature'), timia: t('compare_row7_timia'), timely: t('compare_row7_timely'), timiaWins: null },
     { feature: t('compare_row8_feature'), timia: t('compare_row8_timia'), timely: t('compare_row8_timely'), timiaWins: true },
     { feature: t('compare_row9_feature'), timia: t('compare_row9_timia'), timely: t('compare_row9_timely'), timiaWins: true },
-    { feature: t('compare_row10_feature'), timia: t('compare_row10_timia'), timely: t('compare_row10_timely'), timiaWins: true },
     { feature: t('compare_row11_feature'), timia: t('compare_row11_timia'), timely: t('compare_row11_timely'), timiaWins: true },
     { feature: t('compare_row12_feature'), timia: t('compare_row12_timia'), timely: t('compare_row12_timely'), timiaWins: true },
     { feature: t('compare_row13_feature'), timia: t('compare_row13_timia'), timely: t('compare_row13_timely'), timiaWins: true },

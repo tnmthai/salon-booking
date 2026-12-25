@@ -145,6 +145,7 @@ export default function Dashboard() {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-6">
           <h2 className="font-semibold text-amber-900 mb-1">{t('setupTitle')}</h2>
           <p className="text-sm text-amber-800 mb-4">{t('setupSubtitle')}</p>
+          <a href="/admin/setup" className="inline-block bg-pink-600 text-white px-5 py-2.5 rounded-lg font-medium mb-4 hover:bg-pink-700">{t('setupContinue')}</a>
           <div className="space-y-2">
             {setupSteps.map((s, i) => (
               <a key={i} href={s.to}

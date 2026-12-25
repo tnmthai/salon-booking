@@ -8,7 +8,7 @@ const { validateEmail, validatePassword, validateName, validateSlug, validatePho
 
 // POST /api/auth/register — register new salon + owner
 router.post('/register', async (req, res) => {
-  const { salon_name, slug, email, password, owner_name, phone, address, website, referral_code } = req.body;
+  const { salon_name, slug, email, password, owner_name, phone, address, website, referral_code, lang } = req.body;
 
   // Validation
   const errors = [
@@ -27,13 +27,13 @@ router.post('/register', async (req, res) => {
     // Check slug uniqueness
     const existing = await db.query('SELECT id FROM salons WHERE slug = $1', [slug]);
     if (existing.rows.length) {
-      return res.status(400).json({ error: 'Slug already taken' });
+      return res.status(400).json({ error: 'That booking link is already taken', code: 'slug_taken' });
     }
 
     // Check email uniqueness
     const existingUser = await db.query('SELECT id FROM users WHERE email = $1', [email]);
     if (existingUser.rows.length) {
-      return res.status(400).json({ error: 'Email already registered' });
+      return res.status(400).json({ error: 'Email already registered', code: 'email_taken' });
     }
 
     // Create salon
@@ -73,6 +73,15 @@ router.post('/register', async (req, res) => {
       );
     } catch (e) {
       console.error('[EMAIL] Failed to send new shop notification:', e.message);
+    }
+
+    // Welcome the owner. Not awaited: a slow email must not hold up signup.
+    try {
+      const { sendEmail, welcomeEmail } = require('../utils/email');
+      const welcome = welcomeEmail({ ownerName: owner_name || salon_name, salonName: salon_name, slug, lang });
+      sendEmail(email, welcome.subject, welcome.html).catch(e => console.error('[EMAIL] Welcome error:', e.message));
+    } catch (e) {
+      console.error('[EMAIL] Welcome error:', e.message);
     }
 
     // Apply registration bonuses (14-day boost + 90-day Starter trial)

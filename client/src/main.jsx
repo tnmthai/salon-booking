@@ -10,6 +10,7 @@ import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
+import Setup from './pages/Setup'
 import Services from './pages/Services'
 import Staff from './pages/Staff'
 import StaffBookings from './pages/StaffBookings'
@@ -230,6 +231,7 @@ function AdminLayout({ salon, user, onLogout }) {
       </nav>
       <Routes>
         <Route path="/" element={<Dashboard />} />
+        {isOwner && <Route path="/setup" element={<Setup />} />}
         {isOwner && <Route path="/services" element={<Services />} />}
         {isOwner && <Route path="/staff" element={<Staff />} />}
         {isOwner && <Route path="/staff/:staffId/bookings" element={<StaffBookings />} />}
@@ -315,7 +317,7 @@ function AppInner() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={isLoggedIn() ? <Navigate to="/admin" /> : <Login onLogin={handleLogin} />} />
-        <Route path="/register" element={isLoggedIn() ? <Navigate to="/admin" /> : <Register onLogin={handleLogin} />} />
+        <Route path="/register" element={isLoggedIn() ? <Navigate to="/admin" /> : <Register />} />
         <Route path="/lookup" element={<Lookup />} />
         <Route path="/reschedule/:token" element={<RescheduleReply />} />
         <Route path="/features" element={<Features />} />

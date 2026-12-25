@@ -12,7 +12,7 @@ async function request(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || 'Request failed');
+    throw Object.assign(new Error(err.error || 'Request failed'), { code: err.code });
   }
   return res.json();
 }
@@ -32,6 +32,11 @@ export const api = {
   getAdminSalons: () => request('/admin/salons'),
   getSalon: (slug) => request(`/salons/${slug}`),
   updateSalonSettings: (data) => request('/salon/settings', { method: 'PUT', body: JSON.stringify(data) }),
+
+  // Guided setup
+  getSetup: () => request('/setup'),
+  setupServices: (services) => request('/setup/services', { method: 'POST', body: JSON.stringify({ services }) }),
+  setupHours: (data) => request('/setup/hours', { method: 'POST', body: JSON.stringify(data) }),
 
   // Services
   getServices: () => request('/services'),
